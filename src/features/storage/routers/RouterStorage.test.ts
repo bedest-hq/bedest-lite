@@ -1,24 +1,31 @@
-import { describe, it, expect, spyOn, mock } from "bun:test";
+import { afterAll, describe, it, expect, spyOn, mock } from "bun:test";
 import { treaty } from "@elysiajs/eden";
 import { eq } from "drizzle-orm";
 import { test_db, testHeaders } from "@/common/tests/TestManager.test";
 import { SStorage } from "../schemas/SStorage";
-import { RouterStorage } from "./RouterStorage";
+import { createRouterStorage } from "./RouterStorage";
+import { test_env as routerTestEnv } from "@/common/tests/TestManager.test";
+
+// Routers are built from an explicit environment [QLT-01].
+const RouterStorage = createRouterStorage(routerTestEnv);
 
 /** The upload route accepts at most 5 MiB (RouterStorage maxSize). */
 const UPLOAD_LIMIT_BYTES = 5 * 1024 * 1024;
 
 const StorageManager = await import("@/infrastructure/storage/StorageManager");
 
-spyOn(StorageManager.default, "upload").mockImplementation(
+const uploadSpy = spyOn(StorageManager.default, "upload").mockImplementation(
   mock(() => Promise.resolve()),
 );
 
-spyOn(StorageManager.default, "delete").mockImplementation(
+const deleteSpy = spyOn(StorageManager.default, "delete").mockImplementation(
   mock(() => Promise.resolve()),
 );
 
-spyOn(StorageManager.default, "download").mockImplementation(
+const downloadSpy = spyOn(
+  StorageManager.default,
+  "download",
+).mockImplementation(
   // Providers stream objects [BUG-18].
   mock(() => {
     const blob = new Blob(["mock file data"]);
@@ -34,6 +41,12 @@ const bytes = new Uint8Array([
 ]);
 
 const api = treaty(RouterStorage);
+
+afterAll(() => {
+  uploadSpy.mockRestore();
+  deleteSpy.mockRestore();
+  downloadSpy.mockRestore();
+});
 
 describe("RouterStorage", () => {
   it("Upload file", async () => {

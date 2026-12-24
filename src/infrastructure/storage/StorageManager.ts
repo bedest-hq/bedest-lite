@@ -2,7 +2,7 @@ import { UtilHttp } from "@/common/utils/UtilHttp";
 import EnvManager from "../env/EnvManager";
 import { logger } from "../logger/logger";
 
-import { IProvider, IStoredObject } from "./interfaces/IProvider";
+import { IByteRange, IProvider, IStoredObject } from "./interfaces/IProvider";
 import { ProviderLocal } from "./providers/ProviderLocal";
 import { ProviderS3 } from "./providers/ProviderS3";
 
@@ -77,11 +77,15 @@ class StorageManager {
     await this.activeProvider.delete(key);
   }
 
-  async download(key: string): Promise<IStoredObject | null> {
+  /** The object, or only `range` of it when the provider supports ranges. */
+  async download(
+    key: string,
+    range?: IByteRange,
+  ): Promise<IStoredObject | null> {
     if (!this.activeProvider) {
       throw UtilHttp.fail(503);
     }
-    return await this.activeProvider.download(key);
+    return await this.activeProvider.download(key, range);
   }
 }
 

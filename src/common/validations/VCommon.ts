@@ -40,7 +40,8 @@ export const VEnv = t.Object({
   JWT_ISSUER: t.String({ minLength: 1, maxLength: 100, default: "bedest" }),
 
   PORT: t.Number(),
-  // Largest accepted request body (default 10 MiB) [SEC-18].
+  // Largest accepted request body (default 10 MiB) [SEC-18]; must exceed
+  // STORAGE_MAX_BYTES plus multipart overhead.
   MAX_REQUEST_BODY_BYTES: Type.Integer({
     minimum: 1024,
     default: 10 * 1024 * 1024,
@@ -70,6 +71,13 @@ export const VEnv = t.Object({
   NOTIFICATION_RETENTION_DAYS: Type.Integer({ minimum: 1, default: 180 }),
 
   LOCAL_STORAGE_PATH: t.Optional(t.String()),
+  // Comma-separated MIME allowlist of uploads.
+  STORAGE_ALLOWED_TYPES: t.String({
+    minLength: 1,
+    default: "image/jpeg,image/png,image/webp,application/pdf",
+  }),
+  // Maximum size of one stored file, in bytes (default 5 MiB).
+  STORAGE_MAX_BYTES: Type.Integer({ minimum: 1, default: 5 * 1024 * 1024 }),
 
   S3_ENDPOINT: t.Optional(t.String()),
   S3_REGION: t.Optional(t.String()),
@@ -97,6 +105,8 @@ export const VEnv = t.Object({
   // E-mail [FEAT-06]: smtp, or console (development/test only: nothing is
   // delivered; refused when NODE_ENV=production).
   MAIL_PROVIDER: t.Union([t.Literal("console"), t.Literal("smtp")]),
+  // Language of the e-mails: en or tr (add more in MailTemplates).
+  MAIL_LOCALE: t.Union([t.Literal("en"), t.Literal("tr")], { default: "en" }),
   // Public base URL of the web app (http/https); e-mail links point here.
   APP_PUBLIC_URL: t.String({ minLength: 1, maxLength: 2048 }),
   // Sender of every e-mail, e.g. "Bedest <no-reply@example.com>" (smtp).

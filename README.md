@@ -43,7 +43,7 @@ Bedest Lite is the single-tenant sibling of [Bedest](https://github.com/bedest-h
 * **Accounts**: HttpOnly cookie sessions with refresh-token rotation and reuse detection, session list and revocation, account lockout, password reset and invitations by e-mail.
 * **Append-only audit trail**: routes declare `audit: { entity, action? }`; rows are written after the response with secrets scrubbed, and the database refuses `UPDATE`/`DELETE` on `system_audit_logs`.
 * **Real time**: WebSocket notifications (`/api/v1/notifications/live`); sockets close when their session is revoked or their access token expires.
-* **Storage**: S3/MinIO or local disk, JPEG/PNG/WebP/PDF up to 5 MiB, streamed downloads.
+* **Storage**: S3/MinIO or local disk, type allowlist and size limit (JPEG/PNG/WebP/PDF up to 5 MiB by default), streamed downloads, optional public files.
 * **Organization profile**: one organization record with a public `GET /api/v1/organization`.
 * **Operations**: health and readiness probes, graceful shutdown, request ids and one access-log line per request, background jobs, a migration runner.
 
@@ -111,7 +111,19 @@ Every error has the same body:
 
 ### Storage
 
-`StorageManager` uses S3 (any S3-compatible store; `S3_FORCE_PATH_STYLE=true` for MinIO) when the `S3_*` credentials are set, otherwise `LOCAL_STORAGE_PATH`. Uploads accept JPEG, PNG, WebP and PDF up to 5 MiB; downloads are streamed from the provider (never buffered). Only the uploader or an ADMIN deletes a file, never while it is an avatar; soft-deleted files are purged after `STORAGE_PURGE_AFTER_DAYS`.
+`StorageManager` uses S3 (any S3-compatible store; `S3_FORCE_PATH_STYLE=true` for MinIO) when the `S3_*` credentials are set, otherwise `LOCAL_STORAGE_PATH`. Uploads are checked against `STORAGE_ALLOWED_TYPES` and `STORAGE_MAX_BYTES`; downloads are streamed from the provider (never buffered). Files are served with `X-Content-Type-Options: nosniff`, a sandboxing CSP and `Cross-Origin-Resource-Policy: same-site`; only JPEG/PNG/WebP/PDF and MP4/WebM are shown inline. Only the uploader or an ADMIN deletes a file, never while another row references it; soft-deleted files are purged after `STORAGE_PURGE_AFTER_DAYS`.
+
+**Videos** are opt-in: add `video/mp4` (and/or `video/webm`) to `STORAGE_ALLOWED_TYPES` and raise `STORAGE_MAX_BYTES` and `MAX_REQUEST_BODY_BYTES`. File responses answer single `Range` requests with `206 Partial Content`, so players can seek.
+
+**Public files.** Files need a session (`/storage/:id/view`, `/storage/:id/download`) unless they are marked public: send `isPublic=true` with the upload, or `PATCH /storage/:id` `{ "isPublic": true }` later (uploader or ADMIN). Visitors then load them from `GET /api/v1/public/files/:id`, on any site. Browsers and CDNs may cache them for five minutes, so a file made private or deleted can stay visible that long.
+
+**Using files in your own tables.** Reference them with a foreign key and nothing else is needed:
+
+```ts
+photoId: uuid().references(() => SStorage.id),
+```
+
+Bedest reads the foreign keys from the database: a file that an active row references cannot be deleted (`409`), and the purge job keeps a file while any row, even a soft-deleted one, references it. An id or URL stored **without** a foreign key is invisible to both checks. To serve files behind your own access rule (for example a share link), check the rule in your service and call `ServiceStorage.get(c, id, range)`; it needs no session.
 
 ### Audit trail
 
@@ -203,10 +215,13 @@ The server validates its environment once at start (`EnvManager`, schema `VEnv`)
 | `RATE_LIMIT_PASSWORD_FORGOT_PER_HOUR` | no | `3` | Password-reset requests per hour per e-mail. |
 | `MAIL_PROVIDER` | yes | — | `smtp`, or `console` (development/test only; refused in production). |
 | `APP_PUBLIC_URL` | yes | — | Public URL of the web app (http/https, no query or fragment); e-mail links point here. |
+| `MAIL_LOCALE` | no | `en` | Language of the e-mails: `en` or `tr` (texts in `MailTemplates.ts`). |
 | `MAIL_FROM` | with smtp | — | Sender, e.g. `Bedest <no-reply@example.com>`. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | with smtp | — | SMTP server and credentials. |
 | `SMTP_SECURE` | no | `false` | TLS from the first byte (port 465); `false` uses STARTTLS when offered. |
 | `LOCAL_STORAGE_PATH` | no | — | Local storage folder (used when S3 is not configured). |
+| `STORAGE_ALLOWED_TYPES` | no | `image/jpeg,image/png,image/webp,application/pdf` | MIME allowlist for uploads. |
+| `STORAGE_MAX_BYTES` | no | `5242880` | Largest stored file; `MAX_REQUEST_BODY_BYTES` must be at least this + 65536. |
 | `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET` | no | — | S3 storage (all but the endpoint required to enable it). |
 | `S3_FORCE_PATH_STYLE` | no | `false` | Path-style URLs (MinIO); `false` = virtual-hosted (AWS). |
 | `JOBS_ENABLED` | no | `true` | Run the background jobs. |

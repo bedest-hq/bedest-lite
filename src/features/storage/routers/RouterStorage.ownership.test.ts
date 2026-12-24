@@ -1,4 +1,4 @@
-import { describe, it, expect, spyOn, mock } from "bun:test";
+import { afterAll, describe, it, expect, spyOn, mock } from "bun:test";
 import { Elysia } from "elysia";
 import { eq } from "drizzle-orm";
 import { createTestUser, test_db } from "@/common/tests/TestManager.test";
@@ -8,12 +8,16 @@ import { SUser } from "@f/user/schemas/SUser";
 import { SOrganization } from "@f/organization/schemas/SOrganization";
 import { SStorage } from "../schemas/SStorage";
 import { EStorageStatus } from "../enums/EStorageStatus";
-import { RouterStorage } from "./RouterStorage";
+import { createRouterStorage } from "./RouterStorage";
+import { test_env as routerTestEnv } from "@/common/tests/TestManager.test";
+
+// Routers are built from an explicit environment [QLT-01].
+const RouterStorage = createRouterStorage(routerTestEnv);
 
 const StorageManager = await import("@/infrastructure/storage/StorageManager");
 
 // External I/O only: the object store.
-spyOn(StorageManager.default, "upload").mockImplementation(
+const uploadSpy = spyOn(StorageManager.default, "upload").mockImplementation(
   mock(() => Promise.resolve()),
 );
 
@@ -57,6 +61,10 @@ const isDeleted = async (id: string) => {
     .where(eq(SStorage.id, id));
   return row.isDeleted;
 };
+
+afterAll(() => {
+  uploadSpy.mockRestore();
+});
 
 describe("SEC-26: who may delete a file", () => {
   it("[SEC-26] an upload records the uploader", async () => {

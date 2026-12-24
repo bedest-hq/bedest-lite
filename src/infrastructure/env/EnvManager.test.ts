@@ -131,6 +131,18 @@ describe("EnvManager (SEC-16)", () => {
   });
 });
 
+describe("EnvManager (SEC-18)", () => {
+  it("[SEC-18] MAX_REQUEST_BODY_BYTES must leave room for STORAGE_MAX_BYTES uploads", () => {
+    expect(() =>
+      new EnvManager().init({
+        ...validRaw(),
+        STORAGE_MAX_BYTES: String(10 * 1024 * 1024),
+        MAX_REQUEST_BODY_BYTES: String(10 * 1024 * 1024),
+      }),
+    ).toThrow(/MAX_REQUEST_BODY_BYTES/);
+  });
+});
+
 describe("EnvManager (FEAT-06)", () => {
   const messageOf = (raw: Record<string, string | undefined>) => {
     try {

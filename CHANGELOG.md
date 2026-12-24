@@ -60,6 +60,20 @@ Remediation release: security, correctness, operations and the missing account f
 
 * **Redact plaintext secrets already stored in audit logs [SEC-06].** Older versions stored fields such as `currentPassword` unredacted in `system_audit_logs.payload`. After upgrading run `bun run src/scripts/audit/RedactAuditLogs.ts` (dry run, reports the number of affected rows) and then `bun run src/scripts/audit/RedactAuditLogs.ts --apply` (rewrites them in batches of 500). Rotate any password that may have been exposed.
 
+## [2.1.0](https://github.com/bedest-hq/bedest-lite/compare/v2.0.0...v2.1.0) (2026-12-24)
+
+
+### Features
+
+* **storage:** reference checks, video ranges, public files and mail … ([b3cfd4e](https://github.com/bedest-hq/bedest-lite/commit/b3cfd4e5ac9a7ea78f2b6c1210807ad7362119f9))
+* **storage:** reference checks, video ranges, public files and mail locale ([03f5a42](https://github.com/bedest-hq/bedest-lite/commit/03f5a428e486beae77bf676673ab054a31f81ee4))
+
+
+### Bug Fixes
+
+* **storage:** purge the row and its object together, so a file still referenced by a foreign key is not lost and the job continues with the other files ([03f5a42](https://github.com/bedest-hq/bedest-lite/commit/03f5a428e486beae77bf676673ab054a31f81ee4))
+* **storage:** stream only the requested range from local storage ([8cfb449](https://github.com/bedest-hq/bedest-lite/commit/8cfb449a2b5af34f43c39922f40b1fc0f22bed99))
+
 ## [2.0.0](https://github.com/bedest-hq/bedest-lite/compare/v1.1.0...v2.0.0) (2026-11-09)
 
 

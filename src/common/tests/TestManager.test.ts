@@ -96,10 +96,13 @@ const test_env: TEnv = {
 
   // Nothing is delivered; tests read the in-memory messages [FEAT-06].
   MAIL_PROVIDER: "console",
+  MAIL_LOCALE: "en",
   APP_PUBLIC_URL: "http://localhost:5173",
   SMTP_SECURE: false,
   ORGANIZATION_PUBLIC_TAX_ID: false,
   LOCAL_STORAGE_PATH: "./test_uploads",
+  STORAGE_ALLOWED_TYPES: "image/jpeg,image/png,image/webp,application/pdf",
+  STORAGE_MAX_BYTES: 5 * 1024 * 1024,
   S3_ENDPOINT: "http://localhost:9000",
   S3_REGION: "us-east-1",
   S3_ACCESS_KEY: "testkey",

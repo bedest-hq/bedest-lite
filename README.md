@@ -155,7 +155,7 @@ When `JOBS_ENABLED` is true: `sessions.cleanupExpired` (hourly), `storage.purgeD
 
 ## Quick Start
 
-Requirements: Bun **1.4.2** or newer (pinned in the Dockerfile and CI) and PostgreSQL 16. Bun 1.3 reads a whole download into memory when the client is slow. When you upgrade Bun, re-pin the Dockerfile and CI together.
+Requirements: Bun **1.4.5** or newer (pinned in the Dockerfile and CI) and PostgreSQL 16. Bun 1.3 reads a whole download into memory when the client is slow. When you upgrade Bun, re-pin the Dockerfile and CI together.
 
 ```bash
 bun install

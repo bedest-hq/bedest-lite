@@ -1,3 +1,4 @@
+import { EErrorCode } from "@/common/enums/EErrorCode";
 import { UtilHttp } from "@/common/utils/UtilHttp";
 import { EUserRole } from "../enums/EUserRole";
 import { SUser } from "../schemas/SUser";
@@ -94,21 +95,27 @@ class ServiceUser extends ServiceBase<typeof SUser, string> {
 
     if (UtilUserPolicy.isSelf(actor, target)) {
       if (data.role !== undefined) {
-        throw UtilHttp.fail(403, "You cannot change your own role");
+        throw UtilHttp.fail(403, {
+          code: EErrorCode.OWN_ROLE_CHANGE,
+          message: "You cannot change your own role",
+        });
       }
       if (data.password) {
         if (!data.currentPassword) {
-          throw UtilHttp.fail(
-            400,
-            "currentPassword is required to change your password",
-          );
+          throw UtilHttp.fail(400, {
+            code: EErrorCode.CURRENT_PASSWORD_REQUIRED,
+            message: "currentPassword is required to change your password",
+          });
         }
         const valid = await Bun.password.verify(
           data.currentPassword,
           target.password,
         );
         if (!valid) {
-          throw UtilHttp.fail(401, "Wrong current password");
+          throw UtilHttp.fail(401, {
+            code: EErrorCode.WRONG_CURRENT_PASSWORD,
+            message: "Wrong current password",
+          });
         }
       }
     } else {
@@ -203,8 +210,14 @@ class ServiceUser extends ServiceBase<typeof SUser, string> {
       throw UtilHttp.fail(
         409,
         target.role === EUserRole.ADMIN
-          ? "Cannot delete the last active ADMIN"
-          : "Cannot delete the last active SYSTEM user",
+          ? {
+              code: EErrorCode.LAST_ADMIN,
+              message: "Cannot delete the last active ADMIN",
+            }
+          : {
+              code: EErrorCode.LAST_SYSTEM_USER,
+              message: "Cannot delete the last active SYSTEM user",
+            },
       );
     }
   }

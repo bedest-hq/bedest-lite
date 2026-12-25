@@ -1,3 +1,4 @@
+import { EErrorCode } from "@/common/enums/EErrorCode";
 import { UtilHttp } from "@/common/utils/UtilHttp";
 import { SStorage } from "../schemas/SStorage";
 
@@ -32,10 +33,10 @@ class ServiceStorage extends ServiceBase<typeof SStorage, string> {
   async upload(c: IUserApp, file: File, options: { isPublic?: boolean } = {}) {
     // storage_files.name is varchar(255): refuse before writing anything [QLT-11].
     if (file.name.length > STORAGE_NAME_MAX) {
-      throw UtilHttp.fail(
-        400,
-        `File name is longer than ${STORAGE_NAME_MAX} characters`,
-      );
+      throw UtilHttp.fail(400, {
+        code: EErrorCode.FILE_NAME_TOO_LONG,
+        message: `File name is longer than ${STORAGE_NAME_MAX} characters`,
+      });
     }
     const key = `${crypto.randomUUID()}.${storageExtensionFor(file.type)}`;
 
@@ -100,7 +101,10 @@ class ServiceStorage extends ServiceBase<typeof SStorage, string> {
       .where(and(...this.getFilters(c, id), eq(SStorage.isPublic, true)))
       .limit(1);
     if (!fileRecord) {
-      throw UtilHttp.fail(404, "File not found");
+      throw UtilHttp.fail(404, {
+        code: EErrorCode.FILE_NOT_FOUND,
+        message: "File not found",
+      });
     }
     return await this.open(fileRecord, range);
   }
@@ -115,7 +119,10 @@ class ServiceStorage extends ServiceBase<typeof SStorage, string> {
       UtilStorage.parseRange(range, metadata.size),
     );
     if (!object) {
-      throw UtilHttp.fail(404, "File content not found");
+      throw UtilHttp.fail(404, {
+        code: EErrorCode.FILE_NOT_FOUND,
+        message: "File content not found",
+      });
     }
     return { object, metadata };
   }
@@ -133,7 +140,10 @@ class ServiceStorage extends ServiceBase<typeof SStorage, string> {
     this.assertCanManage(c, file.uploadedBy, "delete this file");
 
     if (await this.isReferenced(c, id)) {
-      throw UtilHttp.fail(409, "File is in use");
+      throw UtilHttp.fail(409, {
+        code: EErrorCode.FILE_IN_USE,
+        message: "File is in use",
+      });
     }
 
     // Soft delete only; the object is removed by the purge job [BUG-03].
@@ -148,7 +158,10 @@ class ServiceStorage extends ServiceBase<typeof SStorage, string> {
     const privileged =
       c.session.isSuperUser || c.session.role === EUserRole.ADMIN;
     if (!privileged && uploadedBy !== c.session.userId) {
-      throw UtilHttp.fail(403, `Only the uploader or an admin can ${action}`);
+      throw UtilHttp.fail(403, {
+        code: EErrorCode.FILE_NOT_YOURS,
+        message: `Only the uploader or an admin can ${action}`,
+      });
     }
   }
 

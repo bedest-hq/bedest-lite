@@ -1,3 +1,4 @@
+import { UtilHttp } from "@/common/utils/UtilHttp";
 import { DefaultContext, rateLimit } from "elysia-rate-limit";
 
 interface IRateLimitDerived {
@@ -45,10 +46,9 @@ class RateLimitManager {
               : "",
         })}`,
       errorResponse: new Response(
-        JSON.stringify({
-          error: "Too Many Requests",
-          message: "Rate limit exceeded, retry later",
-        }),
+        JSON.stringify(
+          UtilHttp.envelope(429, "Rate limit exceeded, retry later"),
+        ),
         { status: 429, headers: { "content-type": "application/json" } },
       ),
     });

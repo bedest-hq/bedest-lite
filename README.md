@@ -274,7 +274,7 @@ docker compose up -d
 ```
 
 * **Build.** `bun run build` bundles the server (`dist/index.js`), the migration runner (`dist/migrate.js`) and the role provisioning (`dist/provision-roles.js`) with `bun build`; it does not produce a standalone executable. `bun run start` runs `dist/index.js` with `NODE_ENV=production`.
-* **Migrations.** Never on server start: run `bun run db:migrate:prod` (or `dist/migrate.js`) as the schema owner before starting a new version. Committed migrations are never edited.
+* **Migrations.** Never on server start: run `bun run db:migrate:prod` (or `dist/migrate.js`) as the schema owner before starting a new version. Committed migrations are never edited. The runner fails when a migration is older than the newest applied one, which drizzle would skip silently. This happens when an update of this template brings migrations into a project that has its own: keep the project's `drizzle/meta`, run `bun run db:generate --name <reason>` (with `--custom` if it finds no change), put the template's SQL into the generated file and delete the template's `.sql` files.
 * **Health checks.** `GET /api/health/live` (process up) and `GET /api/health/ready` (database and storage; `503` while shutting down or when a dependency fails).
 * **Shutdown.** On `SIGTERM`/`SIGINT` the server reports not-ready, stops accepting connections, closes sockets, stops the jobs and closes the database within `SHUTDOWN_TIMEOUT_MS`.
 * **Single node.** Rate limits live in process memory and sockets on the node that accepted them; run one API instance (use Bedest for multi-node deployments).

@@ -60,6 +60,20 @@ Remediation release: security, correctness, operations and the missing account f
 
 * **Redact plaintext secrets already stored in audit logs [SEC-06].** Older versions stored fields such as `currentPassword` unredacted in `system_audit_logs.payload`. After upgrading run `bun run src/scripts/audit/RedactAuditLogs.ts` (dry run, reports the number of affected rows) and then `bun run src/scripts/audit/RedactAuditLogs.ts --apply` (rewrites them in batches of 500). Rotate any password that may have been exposed.
 
+## [2.2.0](https://github.com/bedest-hq/bedest-lite/compare/v2.1.0...v2.2.0) (2026-12-25)
+
+
+### Features
+
+* **errors:** add a stable code to every error response ([7ecf2ed](https://github.com/bedest-hq/bedest-lite/commit/7ecf2eddae12393500fe1284b23fe9a486981023))
+* **notification:** add a service that creates notifications ([5fe36f1](https://github.com/bedest-hq/bedest-lite/commit/5fe36f1162b222a0542429571b0f99d00f627b25))
+
+
+### Bug Fixes
+
+* **database:** fail when a migration was skipped ([b33b0a4](https://github.com/bedest-hq/bedest-lite/commit/b33b0a4e3ab1933309ce5a13b780dd3e11c4705c))
+* **storage:** stream downloads at the client's pace with Bun 1.4.2 ([0749ace](https://github.com/bedest-hq/bedest-lite/commit/0749ace210cf6c5a64fff900b35ee9c7388284bf))
+
 ## [2.1.0](https://github.com/bedest-hq/bedest-lite/compare/v2.0.0...v2.1.0) (2026-12-24)
 
 

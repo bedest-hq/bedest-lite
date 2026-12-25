@@ -6,6 +6,9 @@ import {
   test_user,
   test_db,
 } from "@/common/tests/TestManager.test";
+import DbManager from "@/infrastructure/database/DbManager";
+import WsManager from "@/infrastructure/websocket/WsManager";
+import ServiceNotification from "../services/ServiceNotification";
 import { RouterNotification } from "./RouterNotification";
 import { RouterAuth } from "@f/auth/routers/RouterAuth";
 import { SNotification } from "../schemas/SNotification";
@@ -182,6 +185,45 @@ describe("RouterNotification", () => {
         reject(new Error("WebSocket error"));
       };
     });
+  });
+
+  it("a created notification reaches the open socket of its user", async () => {
+    const server = serverApp.server;
+    if (!server) {
+      throw new Error("The test server is not running");
+    }
+    WsManager.init(server);
+    const ws = openWebSocket(wsUrl, await testHeaders());
+    try {
+      const received = await new Promise<unknown>((resolve, reject) => {
+        const timeout = setTimeout(
+          () => reject(new Error("No notification arrived")),
+          3000,
+        );
+        ws.onmessage = (e) => {
+          const msg = JSON.parse(e.data as string);
+          if (msg.event === "connected") {
+            ServiceNotification.create(
+              {
+                db: DbManager.get(),
+                nowDatetime: new Date(),
+              },
+              { event: "invoice.paid", to: [test_user.id] },
+            ).catch(reject);
+          } else {
+            clearTimeout(timeout);
+            resolve(msg);
+          }
+        };
+      });
+      expect(received).toMatchObject({
+        event: "notification.created",
+        payload: { event: "invoice.paid", payload: {}, isRead: false },
+      });
+    } finally {
+      ws.close();
+      WsManager.closeAll();
+    }
   });
 
   it("Unauthenticated WebSocket connection is rejected", async () => {

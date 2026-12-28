@@ -40,7 +40,7 @@
 
 Bedest Lite is the single-tenant sibling of [Bedest](https://github.com/bedest-hq/bedest): the same accounts, audit, storage and operations, without tenants, row-level security, plans or billing — for internal tools, agency projects and ordinary web applications. The code is strictly typed (no `any`, TypeBox validation on every input). The reusable building blocks live in [`bedest-core`](https://github.com/bedest-hq/bedest-core).
 
-* **Accounts**: HttpOnly cookie sessions with refresh-token rotation and reuse detection, session list and revocation, account lockout, password reset and invitations by e-mail.
+* **Accounts**: HttpOnly cookie sessions with refresh-token rotation and reuse detection (with 30 seconds of grace for a lost answer or a second tab), session list and revocation, account lockout, password reset and invitations by e-mail.
 * **Append-only audit trail**: routes declare `audit: { entity, action? }`; rows are written after the response with secrets scrubbed, and the database refuses `UPDATE`/`DELETE` on `system_audit_logs`.
 * **Real time**: WebSocket notifications (`/api/v1/notifications/live`); sockets close when their session is revoked or their access token expires.
 * **Storage**: S3/MinIO or local disk, type allowlist and size limit (JPEG/PNG/WebP/PDF up to 5 MiB by default), streamed downloads, optional public files.
